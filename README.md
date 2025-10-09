@@ -19,7 +19,6 @@ sequenceDiagram
   participant Cliente
   participant TokenSenac as token-senac
   participant Consumer as token-senac-consumer
-  participant API as legendary-video-library
 
   Cliente->>TokenSenac: POST /api/token (gera JWT RS256)
   TokenSenac-->>Cliente: Retorna JWT
