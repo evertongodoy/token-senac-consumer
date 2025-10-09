@@ -1,0 +1,14 @@
+server:
+  port: 8081
+
+app:
+  jwt:
+    issuer: "jwt-rs256-service"          # deve casar com o emissor
+    required-scope: "acesso-aluno"       # escopo exigido
+    accept-sub: "aluno@senac.com.br"     # opcional: validar sub
+    clock-skew-seconds: 30               # tolerância de relógio
+    public-key-path: "keys/public.pem"   # PEM X.509 da chave pública
+
+spring:
+  application:
+    name: token-senac-consumer
