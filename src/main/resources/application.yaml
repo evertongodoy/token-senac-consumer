@@ -4,10 +4,17 @@ server:
 app:
   jwt:
     issuer: "jwt-rs256-service"          # deve casar com o emissor
-    required-scope: "acesso-aluno"       # escopo exigido
-    accept-sub: "aluno@senac.com.br"     # opcional: validar sub
-    clock-skew-seconds: 30               # tolerância de relógio
-    public-key-path: "keys/public.pem"   # PEM X.509 da chave pública
+    public-key-path: "keys/public.pem"   # PEM X.509 da chave publica
+#    required-scope: "acesso-aluno"       # escopo exigido
+#    accept-sub: "aluno@senac.com.br"     # opcional: validar sub
+    clock-skew-seconds: 30               # tolerencia de relogio
+
+  security:
+    # Liste sÃ³ os nomes dos escopos (sem SCOPE_)
+    required-scopes:
+      - acesso-aluno
+      - acesso-visitante
+      - acesso-admin
 
 spring:
   application:

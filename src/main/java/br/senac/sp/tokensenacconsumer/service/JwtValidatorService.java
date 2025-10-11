@@ -1,5 +1,6 @@
 package br.senac.sp.tokensenacconsumer.service;
 
+import br.senac.sp.tokensenacconsumer.config.SecurityProps;
 import br.senac.sp.tokensenacconsumer.utils.PemUtils;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSHeader;
@@ -19,24 +20,28 @@ import java.util.*;
 public class JwtValidatorService {
 
     private final String issuer;
-    private final String requiredScope;
-    private final String acceptSub; // opcional
+//    private final String requiredScope;
+//    private final String acceptSub; // opcional
     private final long clockSkewSeconds;
     private final RSAPublicKey publicKey;
 
+    private final SecurityProps securityProps;
+
     public JwtValidatorService(
             @Value("${app.jwt.issuer}") String issuer,
-            @Value("${app.jwt.required-scope}") String requiredScope,
-            @Value("${app.jwt.accept-sub:}") String acceptSub,
+//            @Value("${app.jwt.required-scope}") String requiredScope,
+//            @Value("${app.jwt.accept-sub:}") String acceptSub,
             @Value("${app.jwt.clock-skew-seconds:30}") long clockSkewSeconds,
-            @Value("${app.jwt.public-key-path}") String publicKeyPath
+            @Value("${app.jwt.public-key-path}") String publicKeyPath,
+            SecurityProps securityProps
     ) {
         this.issuer = Objects.requireNonNull(issuer);
-        this.requiredScope = Objects.requireNonNull(requiredScope);
-        this.acceptSub = acceptSub == null ? "" : acceptSub;
+//        this.requiredScope = Objects.requireNonNull(requiredScope);
+//        this.acceptSub = acceptSub == null ? "" : acceptSub;
         this.clockSkewSeconds = clockSkewSeconds;
         PublicKey pk = PemUtils.readPublicKeyFromPem(publicKeyPath);
         this.publicKey = (RSAPublicKey) pk;
+        this.securityProps = securityProps;
         System.out.println("ss");
     }
 
@@ -50,9 +55,18 @@ public class JwtValidatorService {
         // Extrair scopes
         Set<String> scopes = extractScopes(claims);
 
+
+        var scopesRequeried = Optional.ofNullable(securityProps.getRequiredScopes())
+                .orElseGet(Collections::emptyList);
+
         // Verificar escopo exigido
-        if (!scopes.contains(requiredScope)) {
-            throw new TokenInvalidException(403, "Insufficient scope. Required: " + requiredScope);
+//        if (!scopes.contains(requiredScope)) {
+//            throw new TokenInvalidException(403, "Insufficient scope. Required: " + requiredScope);
+//        }
+        // Se houver escopos configurados, exigir que o token tenha pelo menos UM deles
+        if (!scopesRequeried.isEmpty() && !hasAnyRequiredScope(scopes, scopesRequeried)) {
+            String requiredStr = String.join(", ", scopesRequeried);
+            throw new TokenInvalidException(403, "Insufficient scope. Required (any): " + requiredStr);
         }
 
         String subject = claims.getSubject();
@@ -101,9 +115,9 @@ public class JwtValidatorService {
             if (c.getIssuer() == null || !issuer.equals(c.getIssuer()))
                 throw new TokenInvalidException(401, "Invalid issuer");
 
-            // sub (opcional, só se configurado)
-            if (!acceptSub.isBlank() && !acceptSub.equals(c.getSubject()))
-                throw new TokenInvalidException(401, "Invalid subject");
+//            // sub (opcional, só se configurado)
+//            if (!acceptSub.isBlank() && !acceptSub.equals(c.getSubject()))
+//                throw new TokenInvalidException(401, "Invalid subject");
 
             // exp
             Date exp = c.getExpirationTime();
@@ -163,4 +177,24 @@ public class JwtValidatorService {
             this.status = status;
         }
     }
+
+    /** Verifica se o token possui pelo menos um dos escopos configurados. */
+    private boolean hasAnyRequiredScope(Set<String> tokenScopes, List<String> requiredScopesCfg) {
+        if (tokenScopes == null || tokenScopes.isEmpty()) return false;
+
+        // Normaliza tudo para lower-case
+        Set<String> tokenScopesLc = new HashSet<>();
+        for (String s : tokenScopes) {
+            if (s != null) tokenScopesLc.add(s.toLowerCase(Locale.ROOT));
+        }
+
+        for (String req : requiredScopesCfg) {
+            if (req != null && tokenScopesLc.contains(req.toLowerCase(Locale.ROOT))) {
+                return true; // bateu pelo menos um
+            }
+        }
+        return false;
+    }
+
+
 }
